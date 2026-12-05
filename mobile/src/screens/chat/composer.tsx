@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics'
 import * as ImagePicker from 'expo-image-picker'
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
 import { useState } from 'react'
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { noteInput } from '../../ui/avatar/host.ts'
 import { t } from '../../ui/i18n.ts'
@@ -55,6 +55,9 @@ export function Composer({ chatKey, name, running, canStop, canAttach, sends, on
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     const sending = photos
     changeText(''); setPhotos([])
+    // Put the keyboard away on send: the reply needs the room, and the next
+    // message starts from a tap rather than an always-focused field.
+    Keyboard.dismiss()
     void onSend(draft, sending)
   }
   const pick = async () => {

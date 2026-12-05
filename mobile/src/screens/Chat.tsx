@@ -453,11 +453,13 @@ export function ChatView({ bot, room, agent, focus, focusToken, header, onMissin
       const images: string[] = []
       for (const photo of entry.photos) images.push(((await call('stage-image', { mediaType: photo.mediaType, data: photo.data })) as { id: string }).id)
       const target = entry.sessionId !== '' || entry.agentId === undefined ? entry.sessionId : await agentSession(call, entry.agentId)
-      await call('send', { sessionId: target, text: entry.item.text ?? '', requestId: localId, ...(images.length > 0 ? { images } : {}) })
-      // What the chat already holds, so only a new row of the same text counts as this one.
+      // Snapshot what the chat holds BEFORE sending: the reply can push the new row
+      // back before 'send' settles, and a row already counted as known would never
+      // match as "this message arrived", leaving the pending copy on screen forever.
       const kept = pages.get(key)
       const all = [...(kept?.older ?? []), ...(kept?.page.items ?? [])]
       const keys = keysOf(all)
+      await call('send', { sessionId: target, text: entry.item.text ?? '', requestId: localId, ...(images.length > 0 ? { images } : {}), ...(runningRef.current ? { mode: 'steer' } : {}) })
       mark('sending', new Set(all.map((item, index) => keys[index])))
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
       if (key === latestKey.current) void latest.current(generation.current)
@@ -468,6 +470,9 @@ export function ChatView({ bot, room, agent, focus, focusToken, header, onMissin
   }, [call])
   const latestKey = useRef(chatKey)
   latestKey.current = chatKey
+  // Read inside `deliver`, which is not rebuilt when the run starts or ends.
+  const runningRef = useRef(running)
+  runningRef.current = running
   const send = async (text: string, photos: Photo[]) => {
     const localId = `${Date.now()}-${Math.random().toString(36).slice(2)}`
     const entry: Outgoing = { item: { kind: 'user', text, local: 'sending', localId, time: Date.now(), ...(photos.length > 0 ? { localImages: photos.map(photo => photo.uri) } : {}) }, photos, sessionId, ...(agent !== undefined ? { agentId: agent.id } : {}) }
