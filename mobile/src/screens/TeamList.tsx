@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 import { Modal, Pressable, StyleSheet, Text, TextInput, View, SectionList, type HostInstance, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { runOnJS } from 'react-native-reanimated'
@@ -9,6 +9,7 @@ import { roomHasPending } from '../nav/pending.ts'
 import { confirmDanger } from '../nav/confirm-danger'
 import { botMarkState, botPreviewKind, hasUnreadBotReply } from '../team/mark-state.ts'
 import { dropTargetAt, groupData, sectionGroups, sectionKeyOf, type DropTarget, type TeamEntry } from '../team/sections.ts'
+import { sectionFolds } from '../team/section-folds.ts'
 import { isUnread, seenVersion, subscribeSeen } from '../team/seen.ts'
 import { getLang, t } from '../ui/i18n.ts'
 import { radius, type as typeScale, useTheme } from '../ui/tokens.ts'
@@ -68,10 +69,15 @@ export function TeamList({ onOpen, query = '', current }: { onOpen: (target: Cha
   const [busy, setBusy] = useState(false)
   const [drag, setDrag] = useState<{ id: string; name: string; sectionKey: string; y: number } | null>(null)
   const [hover, setHover] = useState<string | null>(null)
-  // The team state comes back over the relay, so a fold or a move shows at once here and
-  // is dropped again when the host's answer carries it (or the call failed).
-  const [folds, setFolds] = useState<Record<string, boolean>>({})
+  // A move shows at once here and is dropped when the host's answer carries it (or the
+  // call failed); a fold is this phone's own choice and never reaches the host.
   const [placed, setPlaced] = useState<Record<string, string | null>>({})
+  const foldHost = computer?.hostDeviceId ?? ''
+  const [foldsVersion, bumpFolds] = useReducer((count: number) => count + 1, 0)
+  useEffect(() => {
+    void sectionFolds.load(foldHost)
+    return sectionFolds.subscribe(bumpFolds)
+  }, [foldHost])
   const dragRef = useRef<typeof drag>(null)
   const rootRef = useRef<HostInstance>(null)
   const rootY = useRef(0)
@@ -109,10 +115,10 @@ export function TeamList({ onOpen, query = '', current }: { onOpen: (target: Cha
     return orderConversations(matches, entry => entry.item.lastAt)
   }, [bots, team?.rooms, needle, lang])
 
-  const sections = useMemo(() => (team?.sections ?? []).map(section => {
-    const folded = folds[section.id]
-    return folded === undefined ? section : { ...section, collapsed: folded }
-  }), [team?.sections, folds])
+  const sections = useMemo(() => (team?.sections ?? []).map(section => ({
+    ...section,
+    collapsed: sectionFolds.folded(foldHost, section.id),
+  })), [team?.sections, foldHost, foldsVersion])
   const placedEntries = useMemo(() => Object.keys(placed).length === 0 ? entries : entries.map(entry => placed[entry.item.id] === undefined
     ? entry
     : { ...entry, item: { ...entry.item, sectionId: placed[entry.item.id] ?? undefined } }), [entries, placed])
@@ -212,18 +218,7 @@ export function TeamList({ onOpen, query = '', current }: { onOpen: (target: Cha
   }
 
   const toggleSection = (section: Section) => {
-    const collapsed = section.collapsed !== true
-    const clear = () => setFolds(previous => {
-      const next = { ...previous }
-      delete next[section.id]
-      return next
-    })
-    // Show the fold now; the host's answer keeps it, a refusal takes it back.
-    setFolds(previous => ({ ...previous, [section.id]: collapsed }))
-    void call('section-save', { id: section.id, collapsed }).then(clear).catch((error: unknown) => {
-      clear()
-      setFailure(error instanceof Error ? error.message : String(error))
-    })
+    sectionFolds.set(foldHost, section.id, sectionFolds.folded(foldHost, section.id) !== true)
   }
 
   const moveSection = (section: Section, delta: number) => {
