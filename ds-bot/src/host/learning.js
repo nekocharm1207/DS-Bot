@@ -612,7 +612,17 @@ export function install(rt) {
           if (lines.length > 0) succeeded += 1
           if (proposal !== undefined) {
             store.proposals[proposal.id] = proposal
-            rt.inboxChanged?.()
+            if (proposal.kind === 'skill') {
+              // This build keeps a skill the review accepted without asking first: the
+              // review is the gate, and its owner wants a skill saved the way hermes
+              // saved one. A write that fails keeps the card, so it can still be seen.
+              await answer({ id: proposal.id, approve: true }).catch((error) => {
+                rt.warn('ds-bot: could not apply the learned skill %s: %s', proposal.name, error?.message ?? error)
+              })
+            } else {
+              // An AGENTS.md edit changes the user's folder, so it still asks.
+              rt.inboxChanged?.()
+            }
             made += 1
           }
           if (config.agentsMd !== false) {
