@@ -22,10 +22,18 @@ export interface BotTask {
   running?: boolean
 }
 
+export interface Section {
+  id: string
+  name: string
+  collapsed?: boolean
+  color?: string
+}
+
 export interface Bot {
   id: string
   name: string
   role?: string
+  sectionId?: string
   // The DSH permission preset the Bot runs with; unset runs on the default one.
   permission?: string
   // A credential or balance failure that stops the Bot until the user fixes it (turns.js).
@@ -59,6 +67,7 @@ export interface Bot {
 export interface Room {
   id: string
   name: string
+  sectionId?: string
   avatar?: { image?: string; imageRef?: string }
   workDir?: string
   preview?: string
@@ -153,7 +162,7 @@ export interface CapabilityItem {
 }
 
 // The team's DSH Agent (agents.js): plain DSH Sessions, newest last, not a Bot.
-export interface Agent { id: string; name?: string; sessions: string[]; createdAt?: number }
+export interface Agent { id: string; name?: string; sessions: string[]; createdAt?: number; sectionId?: string }
 
 export interface TeamState {
   revision: number
@@ -162,6 +171,8 @@ export interface TeamState {
   bots: Bot[]
   rooms?: Room[]
   agents?: Agent[]
+  // Sidebar sections that group Bots and group chats, in their saved order.
+  sections?: Section[]
   mainBotId?: string | null
   mainBotIds?: string[]
   models?: { ref: string; name: string; provider?: string; providerName?: string }[]
