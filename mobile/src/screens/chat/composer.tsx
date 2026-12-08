@@ -97,7 +97,7 @@ export function Composer({ chatKey, name, running, canStop, canAttach, sends, on
               <PlusIcon size={20} color={p.ink2} />
             </Pressable>
           ) : null}
-          <TextInput value={text} onChangeText={next => { noteInput(); changeText(next) }} placeholder={t('Message {name}', { name })} placeholderTextColor={p.ink3}
+          <TextInput value={text} onChangeText={next => { noteInput(); changeText(next) }}
             multiline {...submitProps(sends)} onKeyPress={enterHandler(sends, send)} onSubmitEditing={sends ? send : undefined}
             style={[styles.input, { color: p.ink, paddingLeft: canAttach ? 2 : 6 }]} accessibilityLabel={t('Message {name}', { name })} />
           {running && canStop && !ready
