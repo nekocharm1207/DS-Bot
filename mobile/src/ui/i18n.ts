@@ -44,6 +44,8 @@ const MOBILE_ZH: Record<string, string> = {
   'Update DS Bot on the computer to use this phone.': '请先更新电脑上的 DS Bot，再用这台手机。',
   'Open team list': '打开团队列表', 'Close team list': '关闭团队列表', 'Pairing link': '配对链接',
   'Ungrouped': '未分组',
+  'Stop this work': '停止当前工作',
+  'Retry the last failed message': '重发上一条失败的消息',
   'Drag to a section': '拖到分组上松手',
   'Drop to remove from section': '松手移出分组',
   'Drop to add to {name}': '松手加入 {name}',
