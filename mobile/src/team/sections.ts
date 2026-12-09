@@ -4,7 +4,8 @@ import type { Bot, Room, Section } from '../connection.ts'
 export type TeamEntry = { kind: 'bot'; item: Bot } | { kind: 'room'; item: Room }
 
 // One block of the list: a sidebar section and the rows inside it. `section: null`
-// is the rows no section holds, drawn last, as the desktop draws its ungrouped rows.
+// is the rows no section holds, drawn first so the phone keeps its ungrouped chats
+// within thumb reach without scrolling past every section.
 export interface SectionGroup { section: Section | null; entries: TeamEntry[] }
 
 export interface DropTarget { key: string; top: number; bottom: number }
@@ -12,9 +13,9 @@ export interface DropTarget { key: string; top: number; bottom: number }
 // Where a row sits: its section's id, or '' while it belongs to no section.
 export const sectionKeyOf = (entry: TeamEntry): string => entry.item.sectionId ?? ''
 
-// Rows grouped the way the desktop sidebar groups them (sidebar.js): sections in
-// their saved order, then the ungrouped rows. `includeEmpty` keeps the sections
-// that now hold no row, so a search does not hide the way back to them.
+// Rows grouped the way the desktop sidebar groups them (sidebar.js): the ungrouped
+// rows first, then the sections in their saved order. `includeEmpty` keeps the
+// sections that now hold no row, so a search does not hide the way back to them.
 export function sectionGroups(entries: readonly TeamEntry[], sections: readonly Section[] | undefined, includeEmpty = true): SectionGroup[] {
   const groups: SectionGroup[] = []
   const byId = new Map<string, SectionGroup>()
@@ -29,7 +30,7 @@ export function sectionGroups(entries: readonly TeamEntry[], sections: readonly 
     const group = byId.get(sectionKeyOf(entry))
     ;(group ?? ungrouped).entries.push(entry)
   }
-  if (includeEmpty || ungrouped.entries.length > 0) groups.push(ungrouped)
+  if (includeEmpty || ungrouped.entries.length > 0) groups.unshift(ungrouped)
   return groups
 }
 
