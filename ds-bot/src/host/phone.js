@@ -64,7 +64,9 @@ const PUSH_TIMEOUT_MS = 5_000
 const PUSH_TEXT_MAX_BYTES = 600
 const PUSH_NAME_MAX_BYTES = 120
 const PUSH_HOST_MAX_BYTES = 80
-export const DEFAULT_SERVER = `wss://relay.dsbot.app${LINK_PATH}`
+// This build talks to the relay its owner runs, not the public one: the public relay
+// now requires a DS Bot account, and the owner's server is closer to the phone.
+export const DEFAULT_SERVER = `ws://47.117.87.28:8787${LINK_PATH}`
 export { BROWSER_ALLOWED, canSendCloudTokenToRelay, isRelayTrustedForIssuer, relayAuthInfoUrl }
 
 async function fetchIssuerTrustedRelays(authIssuer, { fetchFn = fetch, cache, now = () => Date.now() } = {}) {

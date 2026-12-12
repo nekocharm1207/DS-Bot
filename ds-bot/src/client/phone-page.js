@@ -224,7 +224,7 @@ export function PhonePage({ roster, actions, Section, Row }) {
   }
 
   const saveCustomServer = () => {
-    if (readOnly || busy || server.trim() === savedCustomServer) return
+    if (readOnly || busy) return
     testGen.current += 1
     setTestResult(null)
     void run(actions.phoneSet({ mode: 'custom-relay', server: server.trim() }))
@@ -391,7 +391,7 @@ export function PhonePage({ roster, actions, Section, Row }) {
         h('button', {
           type: 'button',
           className: 'bt-send bt-soft-sm',
-          disabled: busy || readOnly || server.trim() === savedCustomServer,
+          disabled: busy || readOnly,
           onClick: saveCustomServer,
         }, t('Save'))) : null,
       mode === 'custom-relay' && testResult ? h('div', {
