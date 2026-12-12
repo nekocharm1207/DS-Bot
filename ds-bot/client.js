@@ -73175,7 +73175,7 @@ function PhonePage({ roster, actions, Section: Section2, Row: Row4 }) {
     void run2(actions.phoneSet({ mode: nextMode }));
   };
   const saveCustomServer = () => {
-    if (readOnly || busy || server.trim() === savedCustomServer) return;
+    if (readOnly || busy) return;
     testGen.current += 1;
     setTestResult(null);
     void run2(actions.phoneSet({ mode: "custom-relay", server: server.trim() }));
@@ -73350,7 +73350,7 @@ function PhonePage({ roster, actions, Section: Section2, Row: Row4 }) {
         (0, import_react77.createElement)("button", {
           type: "button",
           className: "bt-send bt-soft-sm",
-          disabled: busy || readOnly || server.trim() === savedCustomServer,
+          disabled: busy || readOnly,
           onClick: saveCustomServer
         }, t("Save"))
       ) : null,

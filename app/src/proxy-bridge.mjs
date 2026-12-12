@@ -663,6 +663,34 @@ export async function createProxyBridge({
     log?.warn?.(`DS Bot: proxy bridge 502 for ${method} ${formatHost(host)}:${String(port)} (${code}: ${reason})`)
   }
 
+  // A WebSocket handshake carries its Upgrade/Connection headers, which a proxied HTTP
+  // request must not rewrite: the bridge used to forward it as a plain GET, so every
+  // ws:// link through the bridge died before the relay answered. Pipe the handshake and
+  // then the raw bytes straight through instead.
+  const tunnelUpgrade = (req, res, target, host, port) => {
+    const secure = target.protocol === 'https:'
+    const upstream = secure
+      ? tls.connect({ port, host, ...(isIP(host) === 0 ? { servername: host } : {}) })
+      : net.connect(port, host)
+    const clientSocket = req.socket
+    const fail = () => { upstream.destroy(); clientSocket.destroy() }
+    upstream.once('error', fail)
+    clientSocket.once('error', fail)
+    const ready = () => {
+      const lines = [`GET ${target.pathname}${target.search} HTTP/1.1`, `host: ${target.host}`]
+      for (const [key, value] of Object.entries(req.headers)) {
+        const lower = key.toLowerCase()
+        if (lower === 'host' || lower === 'proxy-connection') continue
+        for (const one of Array.isArray(value) ? value : [value]) lines.push(`${key}: ${one}`)
+      }
+      upstream.write(`${lines.join('\r\n')}\r\n\r\n`)
+      upstream.pipe(clientSocket)
+      clientSocket.pipe(upstream)
+    }
+    upstream.once(secure ? 'secureConnect' : 'connect', ready)
+    return true
+  }
+
   const handleHttpRequest = (req, res, { expectContinue = false } = {}) => {
     if (closed) { res.writeHead(503, { connection: 'close' }).end(); return }
     if (!isAuthorized(req)) {
@@ -690,6 +718,10 @@ export async function createProxyBridge({
 
     // Keep the incoming request body paused across async proxy resolution and TCP dialing so
     // early body chunks stay buffered under TCP backpressure and are never lost.
+    if (String(req.headers.upgrade ?? '').toLowerCase() === 'websocket') {
+      tunnelUpgrade(req, res, target, targetHost, targetPort)
+      return
+    }
     req.pause()
 
     let aborted = false

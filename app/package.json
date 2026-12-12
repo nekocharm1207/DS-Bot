@@ -105,5 +105,12 @@
   },
   "optionalDependencies": {
     "@deepseek-ai/dsh-experimental-cua-macos": "0.2.2-rc.5"
+  },
+  "allowScripts": {
+    "koffi@3.1.1": true,
+    "node-pty@1.2.0-beta.15": true,
+    "protobufjs@7.6.6": true,
+    "esbuild@0.28.2": true,
+    "electron-winstaller@5.4.0": true
   }
 }
