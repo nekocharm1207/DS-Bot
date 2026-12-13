@@ -2717,7 +2717,14 @@ function fromWindow(event) {
 }
 
 function openOutside(url) {
-  if (/^https?:\/\//iu.test(url)) void electronShell.openExternal(url)
+  if (!/^https?:\/\//iu.test(url)) return
+  // The owner browses in Edge and does not want the Windows default browser decide this.
+  const edge = `${process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)'}\\Microsoft\\Edge\\Application\\msedge.exe`
+  void import('node:child_process').then(({ spawn }) => {
+    const child = spawn(edge, [url], { detached: true, stdio: 'ignore' })
+    child.once('error', () => { void electronShell.openExternal(url) })
+    child.unref()
+  }).catch(() => electronShell.openExternal(url))
 }
 
 // The start window shows the failure page and stays. A new version may fix what keeps this one
